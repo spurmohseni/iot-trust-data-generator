@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Shared Simulation Data Generator for Manuscript 3–5 Trust Experiments"
+type: software
+authors:
+  - name: "Sajad Pourmohseni"
+    website: "https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en"
+  - name: "Ahmad Akbari Azirani"
+version: "0.1.0"
+date-released: "2026-12-04"
+license: MIT
+abstract: "Shared synthetic input generator for Manuscript 3–5 trust experiments: Gaussian-copula device variables, independent uniform infrastructure records, and deterministic device-to-component path mapping."
+keywords:
+  - synthetic data
+  - Gaussian copula
+  - IoT
+  - infrastructure dependency
+  - trust simulation
+references:
+  - type: software
+    title: "Hybrid Horizontal–Vertical Trust Simulation for Multi-Layer IoT Service Chains"
+    authors:
+      - name: "Sajad Pourmohseni"
+        website: "https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en"
+      - name: "Ahmad Akbari Azirani"
+    version: "0.1.0"
+    date-released: "2026-12-04"
+    license: MIT

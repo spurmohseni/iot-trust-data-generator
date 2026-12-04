@@ -1,0 +1,17 @@
+# Shared Simulation Data Generator - Requirements
+# This module provides: copula-based synthetic data generation, infrastructure generation, service quality modeling, temporal variations
+# Used by: Manuscript 3, Manuscript 4, Manuscript 5
+# Key modules: copula_data_generator.py, infrastructure.py, service_quality.py, temporal_variations.py
+
+numpy>=1.24.0
+pandas>=2.0.0
+synthia==1.1.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+scikit-learn>=1.3.0
+jsonschema>=4.17.0
+PyYAML>=6.0.0
+requests>=2.31.0
+
+# For LaTeX table export (optional)
+# pdflatex, pgfplots, tikz
