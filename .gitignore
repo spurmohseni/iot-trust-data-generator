@@ -14,8 +14,11 @@ venv/
 env/
 .venv/
 
-# Transient generated data
+# Transient generated data (regenerable via tools/generate_example.py)
 data/examples/generated/
+
+# Smoke test results (not for publication)
+data/results/smoke-*/
 
 # IDE
 .vscode/
@@ -27,9 +30,7 @@ data/examples/generated/
 .DS_Store
 Thumbs.db
 
-# LaTeX
-*.tex
-*.sty
+# LaTeX build artifacts
 *.aux
 *.log
 *.out
@@ -40,3 +41,7 @@ Thumbs.db
 # Local config overrides
 .env
 .local
+
+# NOTE: JSON/CSV inputs, per-seed results, and exported tables are tracked
+# deliberately so the release is reproducible. Do not add blanket *.json/*.csv
+# exclusions here. Transient images can be ignored individually if needed.

@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-23T12:37:19.720530+00:00",
+  "config_profile": "manuscript3",
+  "deployment_profile": "balanced",
+  "optimization_mode": "full",
+  "num_devices": 1000,
+  "topology_aware": true,
+  "files": [
+    {
+      "file": "S3_seed-21_inputs.json",
+      "scenario": "S3",
+      "seed": 21,
+      "infrastructure_included": true,
+      "note": "combined device + infrastructure failures"
+    }
+  ]
+}

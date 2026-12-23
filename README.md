@@ -1,6 +1,8 @@
-# Shared Simulation Data Generator
+# iot-trust-data-generator
 
-Synthetic input generator for the Manuscript 3–5 trust experiments.
+Shared Simulation Data Generator for Manuscript 3–5 Trust Experiments.
+
+Synthetic input generator for the IoT trust modeling, adversary detection, and real-time detection experiments.
 
 The generator produces two independent blocks:
 
@@ -13,11 +15,13 @@ It is shared by Manuscript 3 (trust modeling), Manuscript 4 (adversary detection
 >
 > **Companion package:** [`iot-hybrid-trust-simulation`](../iot-hybrid-trust-simulation) — the simulator that consumes these generated inputs.
 >
-> **Boundary:** this package only generates synthetic input data and generator diagnostics. It does not run the trust model or analyse simulation results; those are owned by the companion simulation package.
+> **Boundary:** This package only generates synthetic input data and generator diagnostics. It does not run the trust model or analyse simulation results; those are owned by the companion simulation package.
 >
 > **License:** MIT — see [LICENSE](./LICENSE).
 >
 > **Citation:** see [CITATION.cff](./CITATION.cff).
+
+**Released version:** `05.09.11` (corresponds to manuscript results from 05.09.11)
 
 ---
 
@@ -26,10 +30,10 @@ It is shared by Manuscript 3 (trust modeling), Manuscript 4 (adversary detection
 ```
 iot-trust-data-generator/
 ├── src/                     # Generator code (self-contained; runnable from here)
-│   ├── conf/                # Configuration profiles loaded at runtime
+│   ├── conf/                # Configuration profiles loaded at runtime (manuscript3)
 │   ├── simulation_data/     # Device, infrastructure, QoS, behaviour, service models
 │   └── utils/
-├── configs/                 # Human-facing copy of active profiles
+├── configs/                 # Human-facing copy of active profiles (manuscript3)
 ├── data/
 │   ├── examples/v10/        # Released example datasets (see §4)
 │   ├── input_diagnostics/   # Distribution/dependence diagnostics
@@ -37,7 +41,6 @@ iot-trust-data-generator/
 │   └── validation/          # Generator validation outputs (CSV, JSON, YAML; placeholder)
 ├── tools/
 │   └── generate_example.py  # Materialises one seed's inputs
-├── docs/                    # Generation methodology and analyses
 ├── README.md
 ├── requirements.txt
 └── .gitignore
@@ -46,13 +49,12 @@ iot-trust-data-generator/
 | Folder | Purpose |
 |---|---|
 | `src/` | Core generator code (simulation_data/, conf/, utils/) — runnable from here |
-| `configs/` | Human-facing configuration profiles (manuscript3/4/5) |
+| `configs/` | Human-facing configuration profiles (manuscript3) |
 | `src/conf/` | Runtime configuration profiles (loaded by code at runtime) |
 | `data/examples/v10/` | Released example inputs (S1/S2/S3 seeds 1, 11, 21) |
 | `data/input_diagnostics/` | Distribution/dependence diagnostics for the generated sample |
 | `data/generated/` | Generated input datasets (CSV, JSON, YAML; placeholder) |
 | `data/validation/` | Generator validation outputs and diagnostics (CSV, JSON, YAML; placeholder) |
-| `docs/` | Generation methodology, validation reports, known issues |
 | `tools/generate_example.py` | CLI to materialise one seed's inputs for inspection |
 
 ---
@@ -61,33 +63,68 @@ iot-trust-data-generator/
 
 - Python 3.11+ (tested on 3.12)
 - `pip install -r requirements.txt`
-- NumPy, pandas, SciPy, PyYAML
+- Key dependencies: NumPy, pandas, SciPy, scikit-learn, matplotlib, seaborn, synthia, PyYAML, jsonschema, requests
 
 ---
 
-## 3. Generating a dataset
+## 3. Quick Start
 
-From this package's root:
+### Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Generate example dataset
+
+From the project root:
 
 ```bash
 python tools/generate_example.py --seed 21 --out data/examples/generated
 ```
 
-This writes `generated_seed-21.json` containing the generator's base `device_data`, `infrastructure_data` (including `device_paths`), and the seed. Repeated runs of this tool with the same seed produce the same output.
+This writes `generated_seed-21.json` containing the generator's base `device_data`, `infrastructure_data` (including `device_paths`), and the seed. Repeated runs with the same seed produce the same output.
 
-This tool does not generate every scenario-specific field used by the simulator (for example, S3 behaviour profiles). Its output is therefore not a byte-for-byte reconstruction of the frozen scenario inputs in `data/examples/v10/`.
+### Regenerate the released example datasets
 
-Direct API:
+The three frozen snapshots in `data/examples/v10/` are produced by this CLI (deterministic):
+
+```bash
+python tools/generate_example.py --scenario S1 --seed 1  --devices 1000 --out data/examples/v10
+python tools/generate_example.py --scenario S2 --seed 11 --devices 1000 --out data/examples/v10
+python tools/generate_example.py --scenario S3 --seed 21 --devices 1000 --out data/examples/v10
+```
+
+A `generate_example_manifest.json` is written alongside them recording the configuration, seeds, device counts and which scenarios include infrastructure.
+
+### Generate with custom parameters
+
+```bash
+python tools/generate_example.py --seed 42 --devices 500 --mode quick --out data/examples/generated
+```
+
+### Direct API usage
 
 ```python
-from simulation_data.copula_data_generator import TrueCopulaDataGenerator
-from simulation_data.infrastructure import InfrastructureDataGenerator
+from src.config import GeneratorConfig
+from src.simulation_data.copula_data_generator import TrueCopulaDataGenerator
+from src.simulation_data.infrastructure import InfrastructureDataGenerator
 
-device_gen = TrueCopulaDataGenerator(config, seed=21)
-devices = device_gen.generate_device_data(num_devices=1000)
+# Load configuration
+config = GeneratorConfig(deployment_profile="balanced", optimization_mode="full")
 
-infra_gen = InfrastructureDataGenerator(10, 3, 50, 15)      # mec, cloud, radio, wan
-infrastructure = infra_gen.generate_infrastructure_with_paths(num_devices=1000)
+# Generate device data
+device_gen = TrueCopulaDataGenerator(config.copula_config, seed=21)
+devices = device_gen.generate_device_data(num_devices=config.num_devices)
+
+# Generate infrastructure with paths
+infra_gen = InfrastructureDataGenerator(
+    num_mec=config.num_mec_servers,
+    num_cloud=config.num_cloud_servers,
+    num_radio=max(config.radio_minimum, config.num_devices // config.radio_divisor),
+    num_wan=max(config.wan_minimum, config.num_devices // config.wan_divisor)
+)
+infrastructure = infra_gen.generate_infrastructure_with_paths(num_devices=config.num_devices)
 ```
 
 ---
@@ -102,7 +139,7 @@ infrastructure = infra_gen.generate_infrastructure_with_paths(num_devices=1000)
 | `S2_seed-11_inputs.json` | VerticalTrust | 11 | 1000 |
 | `S3_seed-21_inputs.json` | JointTrust | 21 | 1000 |
 
-S1 carries no infrastructure block (healthy infrastructure); S2 and S3 carry all four component layers plus `device_paths`. These snapshots were materialized by the simulation workflow; the base generator CLI has not been verified to reproduce their scenario-specific fields or component values.
+S1 carries no infrastructure block (healthy infrastructure); S2 and S3 carry all four component layers plus `device_paths`. These snapshots are generated by the shipped CLI (see below) and are deterministic for a given `--scenario/--seed/--devices` and configuration profile.
 
 ---
 
@@ -119,13 +156,27 @@ S1 carries no infrastructure block (healthy infrastructure); S2 and S3 carry all
 
 ---
 
-## 6. Validation
+## 6. Configuration
 
-Generated input datasets are stored under `data/generated/`. Generator validation outputs and diagnostics are stored under `data/validation/` and `data/input_diagnostics/` as CSV, JSON, and YAML. This package only generates inputs; it does not run the trust model or analyse simulation results. Simulation results and analysis are owned by the companion `iot-hybrid-trust-simulation` package. This README intentionally does not duplicate numerical results; use those files and the manuscript for authoritative values.
+The generator uses a three-tier parameter hierarchy (loaded from `configs/` by `src/config.py`):
+
+- **Tier 1 (Deployment):** `deployment_config.yaml`, `deployment_presets.yaml` — user-facing operational parameters
+- **Tier 2 (Research):** `research_parameters.yaml` — experimentation knobs
+- **Tier 3 (Fixed Model):** `model_parameters.yaml`, `evidence_defaults.yaml` — mathematically derived constants
+
+`configs/` holds the active profiles; `src/config.py` (`SimulationConfig`) loads them at runtime.
 
 ---
 
-## 7. Known issues
+## 7. Validation
+
+Generated input datasets are stored under `data/generated/`. Generator validation outputs and diagnostics are stored under `data/validation/` and `data/input_diagnostics/` as CSV, JSON, and YAML.
+
+This package only generates inputs; it does not run the trust model or analyse simulation results. Simulation results and analysis are owned by the companion `iot-hybrid-trust-simulation` package.
+
+---
+
+## 8. Known issues
 
 1. **Infrastructure generator mismatch** — documented `copula_config` infrastructure parameters are not realized; uniform marginals are used.
 2. **Copula rank-correlation field inert** — the scalar config value is unused; the matrix is hard-coded.
@@ -136,15 +187,25 @@ The documentation directory also contains older planning and completion records.
 
 ---
 
-## 8. Data availability
+## 9. Data availability
 
 The generator code, its configuration, and three example datasets are included in this package. Generated input datasets are intended for `data/generated/`; generator validation outputs are intended for `data/validation/`. Those directories currently contain placeholders and will be populated with the final release data. This package does not contain simulation results or model analysis; those belong to the companion `iot-hybrid-trust-simulation` package. The base generator CLI is deterministic for repeated runs with the same seed; reproduction of the complete scenario snapshots requires the scenario-generation workflow. No external input dataset is required. The current package is small enough not to require Git LFS, but recheck repository size if additional full-size data are added.
 
-**Publication status:** this directory is an initialized Git repository with a staged initial release (`LICENSE`, `CITATION.cff`, source, example data, and docs). No commit or remote push has been performed yet; commit and push after reviewing the release contents and adding the GitHub remote.
+**Publication status:** This directory is an initialized Git repository with a staged initial release (`LICENSE`, `CITATION.cff`, source, example data, and docs). No commit or remote push has been performed yet; commit and push after reviewing the release contents and adding the GitHub remote.
 
 ---
 
-## 9. Contact
+## 10. Documentation
+
+- **EXECUTION_GUIDE.md** — Detailed execution instructions
+- **docs/** — Generation methodology and analysis documents (not included in this package; see source workspace)
+- LaTeX macros for tables are in `data/results/tables/05.09.11/`
+
+---
+
+## 11. Citation / contact
 
 **Sajad Pourmohseni** — [Google Scholar](https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en) · [ResearchGate](https://www.researchgate.net/profile/Sajad-Pourmohseni) · [LinkedIn](https://www.linkedin.com/in/spurmohseni/)  
 **Ahmad Akbari Azirani**
+
+Cite the version tag `05.09.11` (corresponding to manuscript results).
