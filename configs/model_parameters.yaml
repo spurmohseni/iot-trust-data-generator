@@ -351,7 +351,8 @@ joint_fusion:
   floors:
     horizontal: 0.35
     vertical: 0.25
-  on_floor_breach: harmonic
+  fusion_method: weighted_harmonic
+  floor_breach_action: diagnostic_only
   weights:
     horizontal: 0.767
     vertical: 0.233
