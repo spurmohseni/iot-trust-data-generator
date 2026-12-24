@@ -30,7 +30,10 @@ if str(ROOT_DIR) not in sys.path:
 
 from config import SimulationConfig
 from simulation_data.copula_data_generator import TrueCopulaDataGenerator
-from simulation_scenarios.vertical_only import VerticalOnlySimulation
+# Lazy import: VerticalOnlySimulation is only needed by the full diagnostic path
+# (run_full_diagnostics below), so importing this module for generation-only
+# diagnostics does not require the simulator package.
+# from simulation_scenarios.vertical_only import VerticalOnlySimulation
 
 
 DEVICE_FEATURES = {
@@ -437,6 +440,7 @@ def generate_input_diagnostics(
 
     config = SimulationConfig(quick_mode=False, config_profile="manuscript3")
     # Run only the existing S2 input-generation method; no trust computation or simulation loop.
+    from simulation_scenarios.vertical_only import VerticalOnlySimulation
     simulation = VerticalOnlySimulation(config, seed=seed)
     simulation.generate_synthetic_data()
     device_records = simulation.device_data
