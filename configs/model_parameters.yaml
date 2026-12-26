@@ -170,6 +170,9 @@ copula_config:
     remove_artificial_noise: true
     base_interaction_probability: 0.3
     trust_update_magnitude: 0.12
+    # Horizontal trust update method: "temporal" (legacy) or "crf" (continuous-CRF
+    # mean-field/variational; behavior-only evidence). Mirrors runtime config.
+    method: crf
     positive_reinforcement_rate: 0.01
     decay_rate: 0.002
     clustering_effect: 0.4

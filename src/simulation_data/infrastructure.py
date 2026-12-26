@@ -142,42 +142,69 @@ class InfrastructureDataGenerator:
         # --- Step 4: Assign WAN only if service requires it ---
         # WAN is conditional: not all services need WAN. Default to no WAN
         # (local edge services), with optional WAN for cloud-coordinated services.
-        wan_assignments = np.zeros(num_devices, dtype=int)
+        # Use -1 as the explicit ABSENCE sentinel for optional layers so that 0
+        # unambiguously means component index 0 (a real WAN node). Consumers must
+        # exclude -1 (and uses_wan=False) from path aggregation/exposure.
+        WAN_ABSENT = -1
+        wan_assignments = np.full(num_devices, WAN_ABSENT, dtype=int)
+        uses_wan = np.zeros(num_devices, dtype=bool)
         if self.num_wan_nodes > 0:
             wan_probability = 0.4  # 40% of services use WAN
             for i in range(num_devices):
                 if rng.random() < wan_probability:
                     wan_assignments[i] = int(rng.integers(0, self.num_wan_nodes))
+                    uses_wan[i] = True
 
         # --- Step 5: Assign cloud only for cloud-coordinated services ---
-        cloud_assignments = np.zeros(num_devices, dtype=int)
+        CLOUD_ABSENT = -1
+        cloud_assignments = np.full(num_devices, CLOUD_ABSENT, dtype=int)
+        uses_cloud = np.zeros(num_devices, dtype=bool)
         if self.num_cloud_servers > 0:
             cloud_probability = 0.3  # 30% of services use cloud
             for i in range(num_devices):
                 if rng.random() < cloud_probability:
                     cloud_assignments[i] = int(rng.integers(0, self.num_cloud_servers))
+                    uses_cloud[i] = True
 
         return {
             'radio': radio_assignments,
             'mec': mec_assignments,
             'wan': wan_assignments,
             'cloud': cloud_assignments,
+            # explicit presence flags (robust consumers can use these instead of sentinel)
+            'uses_wan': uses_wan,
+            'uses_cloud': uses_cloud,
         }
 
     def _generate_random_path_mapping(
         self,
         num_devices: int,
     ) -> Dict[str, np.ndarray]:
-        """Legacy random path mapping (all devices assigned to all layers randomly)."""
+        """Legacy random path mapping (all devices assigned to all layers randomly).
+
+Optional WAN/Cloud use -1 as the explicit ABSENCE sentinel when no such nodes
+exist (0 remains a valid component index)."""
         radio_assignments = np.random.choice(self.num_radio_nodes, num_devices)
         mec_assignments = np.random.choice(self.num_mec_servers, num_devices)
-        wan_assignments = np.random.choice(self.num_wan_nodes, num_devices) if self.num_wan_nodes > 0 else np.zeros(num_devices, dtype=int)
-        cloud_assignments = np.random.choice(self.num_cloud_servers, num_devices)
+        if self.num_wan_nodes > 0:
+            wan_assignments = np.random.choice(self.num_wan_nodes, num_devices)
+            uses_wan = np.ones(num_devices, dtype=bool)
+        else:
+            wan_assignments = np.full(num_devices, -1, dtype=int)
+            uses_wan = np.zeros(num_devices, dtype=bool)
+        if self.num_cloud_servers > 0:
+            cloud_assignments = np.random.choice(self.num_cloud_servers, num_devices)
+            uses_cloud = np.ones(num_devices, dtype=bool)
+        else:
+            cloud_assignments = np.full(num_devices, -1, dtype=int)
+            uses_cloud = np.zeros(num_devices, dtype=bool)
         return {
             'radio': radio_assignments,
             'mec': mec_assignments,
             'wan': wan_assignments,
             'cloud': cloud_assignments,
+            'uses_wan': uses_wan,
+            'uses_cloud': uses_cloud,
         }
 
     def generate_infrastructure_with_paths(
