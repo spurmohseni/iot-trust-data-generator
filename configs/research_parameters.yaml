@@ -124,6 +124,11 @@ attack_period:
 ################################################################################
 
 sophisticated_attack:
+  # Scenario/flag gate for the continuous per-step infrastructure "sophisticated
+  # attacks" (S4 adversary-detection apparatus). Default OFF (parity with runtime
+  # config.py: enable_sophisticated_attacks defaults False). Enabled only for
+  # adversarial configs (manuscript4/manuscript5).
+  enabled: false
   # These are Tier 2 knobs; Tier 1 attack_intensity still modulates the base.
   base_attack_intensity: 0.015     # Minimum 0.015 for S3/S4 realism
   attack_probability: 0.04         # 4% per timestep (increased for better separability)
